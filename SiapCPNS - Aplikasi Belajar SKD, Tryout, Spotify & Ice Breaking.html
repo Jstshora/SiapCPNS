@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiapCPNS — Dashboard Belajar, Tryout & Ice Breaking</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            tealbrand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+              950: '#042f2e'
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px -12px rgba(15, 118, 110, 0.14)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @keyframes shake-pin {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake-pin 0.36s ease-in-out; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen">
+
+  <!-- Toast / Message Box (pengganti alert) -->
+  <div id="toastBox" class="fixed top-4 right-4 z-[80] hidden max-w-sm rounded-2xl bg-slate-900 text-white px-4 py-3 text-xs font-semibold shadow-xl border border-tealbrand-500/40"></div>
+
+  <!-- ================= 1. GATE LOGIN / KUNCI KODE AKSES (090501) ================= -->
+  <div id="lockScreen" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-tealbrand-950 to-slate-900 text-white">
+    <div id="lockCard" class="w-full max-w-sm rounded-3xl bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white border border-slate-200/80 dark:border-slate-800 shadow-2xl p-6 sm:p-7 space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-tealbrand-700 to-emerald-500 text-white flex items-center justify-center mx-auto shadow-md">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">Kunci Akses Siap<span class="text-tealbrand-600 dark:text-tealbrand-400">CPNS</span></h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Masukkan 6 digit kode akses pribadimu untuk membuka dashboard.</p>
+      </div>
+
+      <div class="space-y-2">
+        <div id="pinDots" class="grid grid-cols-6 gap-2">
+          <div class="pin-box h-11 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center font-mono text-lg font-extrabold"></div>
+          <div class="pin-box h-11 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center font-mono text-lg font-extrabold"></div>
+          <div class="pin-box h-11 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center font-mono text-lg font-extrabold"></div>
+          <div class="pin-box h-11 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center font-mono text-lg font-extrabold"></div>
+          <div class="pin-box h-11 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center font-mono text-lg font-extrabold"></div>
+          <div class="pin-box h-11 rounded-xl border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center font-mono text-lg font-extrabold"></div>
+        </div>
+        <input id="pinDirectInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off"
+          oninput="handleDirectPinInput(this.value)" onkeydown="handlePinKeydown(event)"
+          placeholder="Atau ketik langsung 6 digit kode..."
+          class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center font-mono tracking-[0.35em] text-sm focus:outline-none focus:ring-2 focus:ring-tealbrand-500" />
+      </div>
+
+      <p id="pinError" class="text-xs font-semibold text-rose-600 dark:text-rose-400 text-center hidden">Kode salah. Periksa kembali 6 digit kode aksesmu.</p>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="pressPin('1')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">1</button>
+        <button type="button" onclick="pressPin('2')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">2</button>
+        <button type="button" onclick="pressPin('3')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">3</button>
+        <button type="button" onclick="pressPin('4')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">4</button>
+        <button type="button" onclick="pressPin('5')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">5</button>
+        <button type="button" onclick="pressPin('6')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">6</button>
+        <button type="button" onclick="pressPin('7')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">7</button>
+        <button type="button" onclick="pressPin('8')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">8</button>
+        <button type="button" onclick="pressPin('9')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">9</button>
+        <button type="button" onclick="clearPin()" class="h-11 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-xs font-bold text-slate-500 transition">Hapus</button>
+        <button type="button" onclick="pressPin('0')" class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold text-base transition">0</button>
+        <button type="button" onclick="backspacePin()" class="h-11 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 font-bold text-sm transition">⌫</button>
+      </div>
+
+      <div class="flex items-center justify-between text-xs">
+        <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300 select-none">
+          <input id="rememberDeviceCheck" type="checkbox" checked class="w-4 h-4 rounded text-tealbrand-600 focus:ring-tealbrand-500" />
+          <span>Ingat perangkat ini</span>
+        </label>
+        <button type="button" onclick="togglePinHint()" class="font-semibold text-tealbrand-700 dark:text-tealbrand-400 hover:underline">Lupa kode?</button>
+      </div>
+
+      <div id="pinHintBox" class="hidden rounded-xl bg-tealbrand-50 dark:bg-tealbrand-950/60 border border-tealbrand-200 dark:border-tealbrand-800 px-3 py-2 text-[11px] text-tealbrand-800 dark:text-tealbrand-200 text-center">
+        Petunjuk kode akses pribadimu: <strong>090501</strong>
+      </div>
+
+      <button type="button" onclick="submitPin()" class="w-full py-3 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-bold text-sm shadow-md transition">
+        Masuk ke Dashboard
+      </button>
+
+      <p class="text-[10px] text-slate-400 dark:text-slate-500 text-center leading-relaxed">
+        Pengunci akses pribadi di browser (bukan autentikasi server atau keamanan kriptografi).
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= SHELL APLIKASI ================= -->
+  <div id="appShell" class="flex min-h-screen hidden">
+    <!-- Sidebar Desktop -->
+    <aside class="hidden lg:flex flex-col w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 sticky top-0 h-screen z-30">
+      <div class="p-5 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-tealbrand-700 to-emerald-500 text-white font-extrabold flex items-center justify-center shadow-sm">
+          CP
+        </div>
+        <div>
+          <div class="font-extrabold text-base tracking-tight leading-none">Siap<span class="text-tealbrand-600 dark:text-tealbrand-400">CPNS</span></div>
+          <div class="text-[11px] text-slate-400 mt-1">SKD • TWK • TIU • TKP</div>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto">
+        <button data-view="dashboard" onclick="navigate('dashboard')" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <span>📊</span><span>Dashboard</span>
+        </button>
+        <button data-view="bank" onclick="navigate('bank')" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <span>📚</span><span>Bank Soal</span>
+        </button>
+        <button data-view="setup" onclick="navigate('setup')" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <span>⏱️</span><span>Latihan / Tryout</span>
+        </button>
+        <button data-view="ice" onclick="navigate('ice')" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <span>🎮</span><span>Ice Breaking</span>
+        </button>
+        <button data-view="schedule" onclick="navigate('schedule')" class="nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <span>🗓️</span><span>Jadwal & Target</span>
+        </button>
+
+        <button onclick="lockApp()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition mt-4">
+          <span>🔒</span><span>Kunci Kembali</span>
+        </button>
+      </nav>
+
+      <div class="p-4 m-3 rounded-2xl bg-gradient-to-br from-tealbrand-700 to-emerald-600 text-white space-y-1.5">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-teal-100">Target CAT</div>
+        <div class="text-xs font-semibold leading-snug">Jaga ritme 20 soal/hari &amp; latihan berwaktu.</div>
+      </div>
+    </aside>
+
+    <!-- Area Konten -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Topbar -->
+      <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="lg:hidden w-9 h-9 rounded-xl bg-gradient-to-br from-tealbrand-700 to-emerald-500 text-white font-extrabold text-sm flex items-center justify-center shrink-0">CP</div>
+          <div class="min-w-0">
+            <h2 id="pageTitle" class="text-sm sm:text-base font-extrabold truncate">Dashboard Belajar</h2>
+            <p id="pageSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Pantau progres SKD, target harian, dan tryoutmu</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="toggleSpotifyWidget()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800 text-xs font-bold transition flex items-center gap-1.5">
+            <span>🎧</span><span class="hidden sm:inline">Spotify</span>
+          </button>
+          <button onclick="toggleTheme()" aria-label="Ganti Tema" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+            <span class="hidden dark:inline">☀️</span>
+            <span class="dark:hidden">🌙</span>
+          </button>
+          <button onclick="lockApp()" title="Kunci Kembali" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition">
+            🔒
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 sm:p-6 pb-24 lg:pb-10 max-w-[1440px] w-full mx-auto space-y-6">
+
+        <!-- ================= VIEW 1: DASHBOARD ================= -->
+        <section id="view-dashboard" class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6">
+          <div class="xl:col-span-8 space-y-5 sm:space-y-6">
+            <!-- XP, Level, Badge & Mode Fokus -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+              <div class="md:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-tealbrand-600 to-emerald-500 text-white font-extrabold text-sm flex items-center justify-center">
+                      Lv.<span id="dashLevelNum">1</span>
+                    </div>
+                    <div>
+                      <div id="dashLevelTitle" class="text-sm font-bold">Pemula SKD</div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400"><span id="dashXpText">0 / 100 XP</span> ke level berikutnya</div>
+                    </div>
+                  </div>
+                  <span id="dashTotalXpBadge" class="px-2.5 py-1 rounded-lg bg-tealbrand-50 dark:bg-tealbrand-900/40 text-tealbrand-700 dark:text-tealbrand-300 text-xs font-extrabold">0 XP</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div id="dashXpBar" class="h-full rounded-full bg-gradient-to-r from-tealbrand-600 to-emerald-400 transition-all duration-500" style="width:0%"></div>
+                </div>
+                <div id="dashBadgesRow" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <div class="md:col-span-6 rounded-2xl bg-gradient-to-br from-tealbrand-800 to-slate-900 text-white p-5 shadow-soft flex flex-col justify-between gap-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-teal-200">Kutipan Penyemangat</div>
+                    <p id="dailyQuoteText" class="text-xs sm:text-sm font-medium text-white/95 leading-relaxed mt-1">“Satu soal yang dipahami hari ini lebih bernilai daripada seribu soal yang dilewati.”</p>
+                  </div>
+                  <button onclick="shuffleQuote()" title="Acak kutipan" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition shrink-0">↻</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="startMicroDrill(5, 5)" class="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold transition">⚡ Micro-Drill 5 Soal</button>
+                  <button onclick="startPomodoroFocus()" id="pomoBtn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition font-mono">🍅 Fokus 10:00</button>
+                  <button onclick="resetPomodoroFocus()" id="pomoResetBtn" class="hidden px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition">Reset</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Baris KPI: Progress, Target Harian, Streak -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Progress Penguasaan SKD</div>
+                <div class="flex items-end justify-between mt-2">
+                  <div id="kpiProgressPct" class="text-2xl font-extrabold text-tealbrand-700 dark:text-tealbrand-400">0%</div>
+                  <div id="kpiMasteredCount" class="text-xs text-slate-400">0/18 soal</div>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 mt-3 overflow-hidden">
+                  <div id="kpiProgressBar" class="h-full bg-tealbrand-600 rounded-full transition-all" style="width:0%"></div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Target Harian Soal</div>
+                <div class="flex items-end justify-between mt-2">
+                  <div class="text-2xl font-extrabold"><span id="kpiTodayCount">0</span><span class="text-sm font-semibold text-slate-400">/<span id="kpiDailyTarget">20</span></span></div>
+                  <div id="kpiTargetStatus" class="text-xs font-bold text-amber-600">Berjalan</div>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 mt-3 overflow-hidden">
+                  <div id="kpiTargetBar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Streak Belajar</div>
+                <div class="flex items-end justify-between mt-2">
+                  <div class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400"><span id="kpiStreak">0</span> Hari</div>
+                  <div class="text-xs text-slate-400">🔥 Konsisten</div>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-3">Selesaikan latihan/tryout tiap hari.</p>
+              </div>
+            </div>
+
+            <!-- Grafik Chart.js -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft">
+                <h3 class="text-sm font-bold mb-3">Aktivitas 7 Hari Terakhir</h3>
+                <div class="h-52"><canvas id="activityChart"></canvas></div>
+              </div>
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft">
+                <h3 class="text-sm font-bold mb-3">Statistik Nilai SKD (Tryout Terakhir)</h3>
+                <div class="h-52"><canvas id="skdChart"></canvas></div>
+              </div>
+            </div>
+
+            <!-- Rekomendasi Belajar -->
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold">Rekomendasi Belajar</h3>
+                <button onclick="navigate('setup')" class="text-xs font-bold text-tealbrand-700 dark:text-tealbrand-400 hover:underline">Mulai Latihan →</button>
+              </div>
+              <div id="recommendationList" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Kalender & To-Do List -->
+          <div class="xl:col-span-4 space-y-5 sm:space-y-6">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 id="calMonthLabel" class="text-sm font-bold">Kalender Persiapan</h3>
+                <div class="flex gap-1">
+                  <button onclick="changeCalMonth(-1)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">‹</button>
+                  <button onclick="changeCalMonth(1)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">›</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+                <div>Sn</div><div>Sl</div><div>Rb</div><div>Km</div><div>Jm</div><div>Sb</div><div>Mg</div>
+              </div>
+              <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+            </div>
+
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft space-y-3">
+              <h3 class="text-sm font-bold">To-Do List CPNS</h3>
+              <form onsubmit="addTodo(event)" class="flex gap-2">
+                <input id="todoInput" type="text" placeholder="Tambah target belajar..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-tealbrand-500" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white text-xs font-bold">Tambah</button>
+              </form>
+              <div id="todoList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 2: BANK SOAL ================= -->
+        <section id="view-bank" class="hidden space-y-5">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-soft flex flex-col sm:flex-row gap-3 justify-between">
+            <div class="flex flex-wrap gap-2">
+              <button data-bank-cat="ALL" onclick="setBankFilter('ALL')" class="bank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">Semua</button>
+              <button data-bank-cat="TWK" onclick="setBankFilter('TWK')" class="bank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">TWK</button>
+              <button data-bank-cat="TIU" onclick="setBankFilter('TIU')" class="bank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">TIU</button>
+              <button data-bank-cat="TKP" onclick="setBankFilter('TKP')" class="bank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">TKP</button>
+            </div>
+            <input id="bankSearch" oninput="renderBank()" type="text" placeholder="Cari soal atau materi..." class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs sm:w-64 focus:outline-none focus:ring-2 focus:ring-tealbrand-500" />
+          </div>
+          <div id="bankList" class="space-y-4"></div>
+        </section>
+
+        <!-- ================= VIEW 3: SETUP TRYOUT ================= -->
+        <section id="view-setup" class="hidden max-w-2xl mx-auto">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-soft space-y-5">
+            <div>
+              <h3 class="text-lg font-extrabold">Pengaturan Latihan / Tryout SKD</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Atur kategori, jumlah soal, dan durasi timer sebelum mulai.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button data-setup-cat="ALL" onclick="setSetupCat('ALL')" class="setup-cat-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition">Campuran SKD</button>
+              <button data-setup-cat="TWK" onclick="setSetupCat('TWK')" class="setup-cat-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition">Fokus TWK</button>
+              <button data-setup-cat="TIU" onclick="setSetupCat('TIU')" class="setup-cat-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition">Fokus TIU</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold mb-1.5">Jumlah Soal</label>
+                <select id="setupCount" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">
+                  <option value="5">5 Soal (Micro-Drill)</option>
+                  <option value="10" selected>10 Soal</option>
+                  <option value="18">18 Soal (Penuh)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1.5">Durasi Timer (Menit)</label>
+                <input id="setupMinutes" type="number" min="1" max="120" value="15" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold" />
+              </div>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full py-3.5 rounded-xl bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-extrabold text-sm shadow-md transition">
+              Mulai Tryout Sekarang
+            </button>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Riwayat Tryout Terakhir</h4>
+              <div id="historyList" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 4: SESI QUIZ ================= -->
+        <section id="view-quiz" class="hidden space-y-5">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-soft flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span id="quizTimer" class="px-3.5 py-1.5 rounded-xl bg-tealbrand-50 dark:bg-tealbrand-950 text-tealbrand-700 dark:text-tealbrand-300 font-mono font-extrabold text-sm">15:00</span>
+              <button onclick="toggleQuizPause()" id="quizPauseBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Pause</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleDoubt()" id="quizDoubtBtn" class="px-3 py-1.5 rounded-xl border border-amber-300 text-amber-700 dark:text-amber-300 text-xs font-bold">Ragu-ragu</button>
+              <button onclick="finishQuiz()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Selesai &amp; Nilai</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-soft space-y-5">
+              <div class="flex items-center justify-between text-xs">
+                <span id="quizCategoryBadge" class="px-2.5 py-1 rounded-lg bg-tealbrand-50 dark:bg-tealbrand-950 text-tealbrand-700 dark:text-tealbrand-300 font-bold">TWK</span>
+                <span id="quizProgressLabel" class="text-slate-400 font-semibold">Soal 1 dari 10</span>
+              </div>
+              <p id="quizQuestionText" class="text-sm sm:text-base font-bold leading-relaxed"></p>
+              <div id="quizOptions" class="space-y-2.5"></div>
+              <div class="flex justify-between pt-3">
+                <button onclick="prevQuizQuestion()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">← Sebelumnya</button>
+                <button onclick="nextQuizQuestion()" class="px-4 py-2 rounded-xl bg-tealbrand-700 text-white text-xs font-bold">Berikutnya →</button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Navigasi Nomor</h4>
+              <div id="quizNavGrid" class="grid grid-cols-5 gap-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 5: HASIL TRYOUT ================= -->
+        <section id="view-result" class="hidden max-w-4xl mx-auto space-y-5">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-soft space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-xs font-bold text-tealbrand-600">Hasil Tryout Selesai</div>
+                <h3 id="resultScoreTitle" class="text-3xl font-extrabold mt-1">0 Poin</h3>
+                <p id="resultXpEarned" class="text-xs text-emerald-600 font-bold mt-1">+0 XP ditambahkan</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="navigate('setup')" class="px-4 py-2.5 rounded-xl bg-tealbrand-700 text-white text-xs font-bold">Ulangi Tryout</button>
+                <button onclick="navigate('dashboard')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Dashboard</button>
+              </div>
+            </div>
+            <div id="resultBreakdown" class="grid grid-cols-3 gap-3 text-center"></div>
+          </div>
+          <div id="resultReview" class="space-y-3"></div>
+        </section>
+
+        <!-- ================= VIEW 6: ICE BREAKING (4 GAME) ================= -->
+        <section id="view-ice" class="hidden space-y-5">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-soft flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <button data-ice="reflex" onclick="switchIceGame('reflex')" class="ice-tab px-3.5 py-2 rounded-xl text-xs font-bold transition">⚡ Reflex Sprint (20s)</button>
+              <button data-ice="math" onclick="switchIceGame('math')" class="ice-tab px-3.5 py-2 rounded-xl text-xs font-bold transition">🧮 Math Blitz (30s)</button>
+              <button data-ice="word" onclick="switchIceGame('word')" class="ice-tab px-3.5 py-2 rounded-xl text-xs font-bold transition">🔤 Word Unscrambled</button>
+              <button data-ice="kpop" onclick="switchIceGame('kpop')" class="ice-tab px-3.5 py-2 rounded-xl text-xs font-bold transition">🎵 Tebak Lagu K-Pop (5s/10s)</button>
+            </div>
+            <div class="text-xs font-bold text-tealbrand-700 dark:text-tealbrand-300">
+              Bonus XP Ice Breaking Hari Ini: <span id="iceXpToday">0</span>/60 XP
+            </div>
+          </div>
+
+          <!-- Game 1: Reflex Sprint -->
+          <div id="ice-reflex" class="ice-panel rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-soft space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold">Reflex Sprint (20 Detik)</h3>
+                <p class="text-xs text-slate-500">Klik target secepat mungkin untuk melatih fokus mata.</p>
+              </div>
+              <div class="flex items-center gap-3 text-sm font-extrabold">
+                <span>⏱️ <span id="reflexTime">20</span>s</span>
+                <span>🎯 <span id="reflexScore">0</span></span>
+                <button onclick="startReflexGame()" class="px-4 py-2 rounded-xl bg-tealbrand-700 text-white text-xs font-bold">Mulai</button>
+              </div>
+            </div>
+            <div id="reflexArena" class="relative h-72 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-dashed border-slate-300 dark:border-slate-700 overflow-hidden flex items-center justify-center text-xs text-slate-400">
+              Klik "Mulai" untuk memunculkan target.
+            </div>
+          </div>
+
+          <!-- Game 2: Math Blitz -->
+          <div id="ice-math" class="ice-panel hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-soft space-y-4 max-w-xl mx-auto">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold">Math Blitz (30 Detik)</h3>
+              <div class="flex items-center gap-3 text-xs font-extrabold">
+                <span>⏱️ <span id="mathTime">30</span>s</span>
+                <span>🔥 Streak <span id="mathStreak">0</span></span>
+                <span>Skor <span id="mathScore">0</span></span>
+              </div>
+            </div>
+            <div id="mathQuestion" class="text-3xl font-extrabold text-center py-6 rounded-2xl bg-slate-50 dark:bg-slate-800">Siap?</div>
+            <form onsubmit="submitMathAnswer(event)" class="flex gap-2">
+              <input id="mathInput" type="number" placeholder="Jawabanmu..." class="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-center focus:outline-none focus:ring-2 focus:ring-tealbrand-500" />
+              <button onclick="startMathGame()" type="button" class="px-4 py-3 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold">Mulai</button>
+              <button type="submit" class="px-5 py-3 rounded-xl bg-tealbrand-700 text-white text-xs font-extrabold">Kirim</button>
+            </form>
+          </div>
+
+          <!-- Game 3: Word Unscrambled -->
+          <div id="ice-word" class="ice-panel hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-soft space-y-4 max-w-xl mx-auto">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold">Word Unscrambled CPNS</h3>
+              <span class="text-xs font-extrabold text-tealbrand-600">Skor: <span id="wordScore">0</span></span>
+            </div>
+            <div class="text-center space-y-2 py-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
+              <div id="wordHint" class="text-xs text-slate-500">Petunjuk: istilah SKD</div>
+              <div id="wordScrambled" class="text-2xl font-extrabold tracking-[0.28em] text-tealbrand-700 dark:text-tealbrand-300">-</div>
+            </div>
+            <form onsubmit="submitWordAnswer(event)" class="flex gap-2">
+              <input id="wordInput" type="text" placeholder="Ketik kata yang benar..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-tealbrand-500" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-tealbrand-700 text-white text-xs font-bold">Cek</button>
+              <button type="button" onclick="nextWordPuzzle()" class="px-3 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold">Lewati</button>
+            </form>
+          </div>
+
+          <!-- Game 4: Tebak Lagu K-Pop (5s / 10s) -->
+          <div id="ice-kpop" class="ice-panel hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-soft space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-extrabold">Tebak Lagu K-Pop (Intro 5s / 10s)</h3>
+                <p class="text-xs text-slate-500">Pilih durasi intro, dengarkan cuplikan, lalu tebak judul &amp; grupnya.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="kpopDur5" onclick="setKpopDuration(5)" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-tealbrand-700 text-white">5 Detik</button>
+                <button id="kpopDur10" onclick="setKpopDuration(10)" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800">10 Detik</button>
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">Skor <span id="kpopScore">0</span> • 🔥 <span id="kpopStreak">0</span></span>
+              </div>
+            </div>
+
+            <!-- Mode Selector -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 space-y-4">
+                <div class="flex gap-2">
+                  <button id="kpopModeAudio" onclick="setKpopMode('audio')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-tealbrand-700 text-white">🎧 Audio Lokal/URL (Auto-Stop)</button>
+                  <button id="kpopModeSpotify" onclick="setKpopMode('spotify')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">🟢 Spotify Timer</button>
+                </div>
+
+                <!-- Panel Audio Lokal/URL -->
+                <div id="kpopAudioPanel" class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-4 space-y-3 border border-slate-200/70 dark:border-slate-700">
+                  <div class="text-xs font-bold">Upload File Audio (.mp3/.ogg/.wav) atau Pakai URL</div>
+                  <input id="kpopFileInput" type="file" accept="audio/*" onchange="handleKpopFile(event)" class="block w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-tealbrand-700 file:text-white file:font-bold" />
+                  <div class="flex gap-2">
+                    <button onclick="playKpopIntro()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">▶ Putar Intro (<span id="kpopDurLabel">5</span>s)</button>
+                    <button onclick="stopKpopAudio()" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold">Stop</button>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div id="kpopTimerBar" class="h-full bg-tealbrand-500 transition-all duration-100" style="width:0%"></div>
+                  </div>
+                  <audio id="kpopAudioEl" preload="none"></audio>
+                </div>
+
+                <!-- Panel Spotify Timer -->
+                <div id="kpopSpotifyPanel" class="hidden rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-3 border border-emerald-200 dark:border-emerald-800">
+                  <p class="text-[11px] text-emerald-900 dark:text-emerald-200 leading-relaxed">
+                    <strong>Batasan browser:</strong> iframe Spotify tidak mengizinkan <em>auto-seek</em> atau <em>auto-stop</em> otomatis. Gunakan timer hitung mundur di bawah sebagai panduan tebak intro.
+                  </p>
+                  <div class="flex items-center justify-between">
+                    <span id="kpopManualCountdown" class="font-mono text-xl font-extrabold text-emerald-700 dark:text-emerald-300">05.0s</span>
+                    <button onclick="startKpopManualTimer()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Mulai Timer</button>
+                  </div>
+                  <iframe id="kpopSpotifyFrame" class="w-full h-20 rounded-xl" src="https://open.spotify.com/embed/track/3Te8u0M5r0z2g7y9s6q2vL?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                </div>
+
+                <!-- Tambah Soal K-Pop Sendiri -->
+                <details class="rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 text-xs">
+                  <summary class="font-bold cursor-pointer">+ Tambah Soal K-Pop Sendiri</summary>
+                  <form onsubmit="addCustomKpopQuestion(event)" class="mt-3 space-y-2">
+                    <input id="customKpopTitle" required type="text" placeholder="Judul lagu & grup (cth: Supernova - aespa)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                    <input id="customKpopHint" required type="text" placeholder="Petunjuk (cth: 4th Gen, 2024)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                    <input id="customKpopUrl" type="url" placeholder="URL audio .mp3/.ogg (opsional)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800" />
+                    <button type="submit" class="w-full py-2 rounded-xl bg-tealbrand-700 text-white font-bold">Simpan Soal K-Pop</button>
+                  </form>
+                </details>
+              </div>
+
+              <!-- Pertanyaan Pilihan Ganda -->
+              <div class="lg:col-span-7 rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span id="kpopRoundLabel" class="font-bold text-tealbrand-700 dark:text-tealbrand-300">Ronde 1</span>
+                    <span id="kpopHintBadge" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 font-semibold">Petunjuk: -</span>
+                  </div>
+                  <h4 class="text-lg font-extrabold">Lagu K-Pop manakah ini?</h4>
+                  <p id="kpopFeedback" class="text-xs font-semibold min-h-[1.25rem]"></p>
+                </div>
+                <div id="kpopOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                <div class="flex justify-end gap-2">
+                  <button onclick="nextKpopRound()" class="px-4 py-2 rounded-xl bg-tealbrand-700 text-white text-xs font-extrabold">Ronde Berikutnya →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 7: JADWAL & TARGET ================= -->
+        <section id="view-schedule" class="hidden max-w-2xl mx-auto">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-soft space-y-4">
+            <h3 class="text-base font-extrabold">Pengaturan Profil &amp; Target Harian</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold mb-1">Nama Panggilan</label>
+                <input id="settingUserName" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Target Soal per Hari</label>
+                <input id="settingDailyTarget" type="number" min="5" max="150" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm" />
+              </div>
+              <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-tealbrand-700 text-white text-xs font-extrabold">Simpan Perubahan</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Bottom Nav Mobile -->
+  <nav id="mobileNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 py-1.5 px-1 text-[10px] font-bold hidden">
+    <button onclick="navigate('dashboard')" class="flex flex-col items-center py-1 rounded-lg"><span>📊</span><span>Home</span></button>
+    <button onclick="navigate('bank')" class="flex flex-col items-center py-1 rounded-lg"><span>📚</span><span>Bank</span></button>
+    <button onclick="navigate('setup')" class="flex flex-col items-center py-1 rounded-lg"><span>⏱️</span><span>Tryout</span></button>
+    <button onclick="navigate('ice')" class="flex flex-col items-center py-1 rounded-lg"><span>🎮</span><span>Games</span></button>
+    <button onclick="navigate('schedule')" class="flex flex-col items-center py-1 rounded-lg"><span>🗓️</span><span>Target</span></button>
+  </nav>
+
+  <!-- Widget Musik Spotify (Floating) -->
+  <div id="spotifyWidget" class="fixed bottom-16 lg:bottom-5 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden hidden">
+    <div class="px-4 py-2.5 bg-tealbrand-800 text-white flex items-center justify-between">
+      <span class="text-xs font-extrabold">🎧 Spotify Belajar</span>
+      <button onclick="toggleSpotifyWidget()" class="text-xs font-bold px-2 py-0.5 rounded bg-white/15">✕</button>
+    </div>
+    <div class="p-3 space-y-2.5">
+      <form onsubmit="applyCustomSpotify(event)" class="flex gap-1.5">
+        <input id="spotifyUrlInput" type="text" placeholder="Tempel link playlist/lagu Spotify..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px]" />
+        <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Muat</button>
+      </form>
+      <iframe id="spotifyEmbedFrame" class="w-full h-36 rounded-xl" src="https://open.spotify.com/embed/playlist/37i9dQZF1wwritics340mMI?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONSTANTA & DATA AWAL
+    // =========================================================================
+    const STORE_KEY = 'siapcpns_v3_store';
+    const AUTH_KEY = 'siapcpns_unlocked_v3';
+    const ACCESS_CODE = '090501';
+
+    const QUESTIONS = [
+      { id: 1, cat: 'TWK', q: 'Pengamalan sila ke-3 Pancasila dalam kehidupan sehari-hari ditunjukkan oleh sikap...', opts: ['Mengutamakan kepentingan bangsa di atas kepentingan pribadi', 'Memberikan suara saat pemilu', 'Membayar pajak tepat waktu', 'Menghormati tetangga berbeda agama'], ans: 0, exp: 'Sila ke-3 (Persatuan Indonesia) menekankan persatuan, nasionalisme, dan mengutamakan kepentingan bersama.' },
+      { id: 2, cat: 'TWK', q: 'Fungsi utama anggaran (APBN) dalam sistem ketatanegaraan Indonesia adalah...', opts: ['Alokasi, distribusi, dan stabilisasi', 'Legislasi, pengawasan, dan yudikasi', 'Eksekusi, audit, dan diplomasi', 'Desentralisasi, otonomi, dan federasi'], ans: 0, exp: 'Fungsi APBN meliputi alokasi, distribusi, stabilisasi, otorisasi, perencanaan, dan pengawasan.' },
+      { id: 3, cat: 'TWK', q: 'Sikap bela negara non-fisik yang paling tepat dilakukan ASN adalah...', opts: ['Menjaga integritas dan pelayanan publik yang adil', 'Mengikuti wajib militer', 'Membeli senjata pertahanan', 'Menutup akses informasi publik'], ans: 0, exp: 'ASN berperan dalam bela negara non-fisik melalui profesionalisme, integritas, dan pengabdian.' },
+      { id: 4, cat: 'TWK', q: 'Bahasa Indonesia ditetapkan sebagai bahasa negara dalam UUD 1945 pasal...', opts: ['Pasal 36', 'Pasal 28A', 'Pasal 31', 'Pasal 33'], ans: 0, exp: 'Pasal 36 UUD 1945 menyatakan bahwa bahasa negara ialah Bahasa Indonesia.' },
+      { id: 5, cat: 'TWK', q: 'Makna Bhinneka Tunggal Ika dalam konteks demokrasi adalah...', opts: ['Keberagaman disatukan oleh kesetaraan hak dan kewajiban', 'Menyeragamkan seluruh budaya daerah', 'Mengutamakan mayoritas tanpa kompromi', 'Memisahkan wilayah berdasarkan suku'], ans: 0, exp: 'Bhinneka Tunggal Ika mengakui perbedaan sekaligus memperkuat persatuan nasional.' },
+      { id: 6, cat: 'TWK', q: 'Lembaga yang berwenang menguji undang-undang terhadap UUD 1945 adalah...', opts: ['Mahkamah Konstitusi', 'Mahkamah Agung', 'Komisi Yudisial', 'Badan Pemeriksa Keuangan'], ans: 0, exp: 'Pengujian UU terhadap UUD 1945 merupakan kewenangan Mahkamah Konstitusi.' },
+
+      { id: 7, cat: 'TIU', q: 'Jika 25% dari suatu bilangan adalah 45, maka 40% dari bilangan tersebut adalah...', opts: ['72', '64', '80', '68'], ans: 0, exp: 'Langkah: 0,25x = 45 → x = 180. Lalu 40% × 180 = 0,4 × 180 = 72.' },
+      { id: 8, cat: 'TIU', q: 'Lanjutkan deret: 3, 6, 12, 24, 48, ...', opts: ['96', '72', '84', '108'], ans: 0, exp: 'Pola perkalian ×2: 48 × 2 = 96.' },
+      { id: 9, cat: 'TIU', q: 'Semua ASN yang berprestasi mendapat penghargaan. Rina adalah ASN berprestasi. Kesimpulannya...', opts: ['Rina mendapat penghargaan', 'Rina belum tentu mendapat penghargaan', 'Rina bukan ASN', 'Tidak dapat disimpulkan'], ans: 0, exp: 'Silogisme modus ponens: Premis 1 (P → Q), Premis 2 (P), maka Kesimpulan (Q).' },
+      { id: 10, cat: 'TIU', q: 'Sebuah pekerjaan selesai dalam 12 hari oleh 6 orang. Jika ditambah 2 orang, berapa hari selesainya?', opts: ['9 hari', '8 hari', '10 hari', '16 hari'], ans: 0, exp: 'Perbandingan berbalik nilai: 6 × 12 = 8 × t → t = 72 / 8 = 9 hari.' },
+      { id: 11, cat: 'TIU', q: 'Sinonim kata "afirmasi" adalah...', opts: ['Penegasan', 'Penolakan', 'Keraguan', 'Pengurangan'], ans: 0, exp: 'Afirmasi berarti penetapan atau penegasan yang positif.' },
+      { id: 12, cat: 'TIU', q: 'Antonim kata "efisien" dalam konteks kerja adalah...', opts: ['Boros', 'Cepat', 'Tepat', 'Hemat'], ans: 0, exp: 'Lawan kata efisien (tepat guna) adalah boros/tidak hemat.' },
+
+      { id: 13, cat: 'TKP', q: 'Saat antrean layanan membeludak dan sistem sempat lambat, sikap Anda sebagai petugas adalah...', opts: ['Memberi penjelasan jujur, memprioritaskan lansia/difabel, dan mempercepat koordinasi TI', 'Menutup loket sementara tanpa pemberitahuan', 'Meminta warga datang besok saja', 'Fokus menyelesaikan berkas internal dulu'], ans: 0, exp: 'Pelayanan publik menuntut transparansi, empati, dan solusi cepat.' },
+      { id: 14, cat: 'TKP', q: 'Rekan kerja meminta Anda memanipulasi data laporan agar unit terlihat unggul. Anda akan...', opts: ['Menolak dengan sopan dan melaporkan data sesuai fakta', 'Menyetujui asal tidak ketahuan', 'Membiarkannya karena bukan tugas Anda', 'Mengundurkan diri hari itu juga'], ans: 0, exp: 'Integritas dan anti-korupsi adalah nilai inti ASN.' },
+      { id: 15, cat: 'TKP', q: 'Instansi menerapkan aplikasi baru yang belum Anda kuasai. Langkah pertama Anda...', opts: ['Mempelajari panduan, ikut pelatihan singkat, dan berlatih bersama rekan', 'Menolak memakai aplikasi', 'Menunggu instruksi tertulis bertahun-tahun', 'Meminta orang lain mengerjakan semua input'], ans: 0, exp: 'Adaptasi teknologi dan kemauan belajar berkelanjutan bernilai tertinggi.' },
+      { id: 16, cat: 'TKP', q: 'Dalam rapat tim terjadi perbedaan pendapat tajam. Sikap Anda adalah...', opts: ['Memfasilitasi diskusi berbasis data dan mencari titik temu tujuan bersama', 'Memaksakan ide sendiri', 'Diam dan tidak peduli hasil rapat', 'Keluar dari ruang rapat'], ans: 0, exp: 'Jejaring kerja dan kolaborasi efektif mengutamakan solusi bersama.' },
+      { id: 17, cat: 'TKP', q: 'Anda menerima keluhan warga di media sosial terkait keterlambatan surat. Respons terbaik...', opts: ['Menanggapi sopan, meminta kontak resmi, dan menindaklanjuti ke bagian terkait', 'Menghapus komentar warga', 'Membalas dengan nada defensif', 'Mengabaikan karena bukan jam kerja'], ans: 0, exp: 'Responsif, santun, dan solutif menjaga kepercayaan publik.' },
+      { id: 18, cat: 'TKP', q: 'Target tenggat waktu proyek dimajukan dua hari. Tindakan Anda...', opts: ['Menyusun ulang prioritas tugas dan mengomunikasikan hambatan sejak awal', 'Panik dan menunda pekerjaan', 'Mengabaikan kualitas demi cepat selesai', 'Menyalahkan perubahan jadwal'], ans: 0, exp: 'Profesionalisme terlihat dari manajemen prioritas dan komunikasi proaktif.' }
+    ];
+
+    const DEFAULT_KPOP = [
+      { title: 'Supernova — aespa', hint: '4th Gen • 2024', opts: ['Supernova — aespa', 'Magnetic — ILLIT', 'Hype Boy — NewJeans', 'Drama — aespa'], url: '' },
+      { title: 'Dynamite — BTS', hint: '3rd Gen • 2020', opts: ['Dynamite — BTS', 'Spring Day — BTS', 'Love Dive — IVE', 'Fancy — TWICE'], url: '' },
+      { title: 'Love Dive — IVE', hint: '4th Gen • 2022', opts: ['Love Dive — IVE', 'Antifragile — LE SSERAFIM', 'Next Level — aespa', 'Ditto — NewJeans'], url: '' },
+      { title: 'TT — TWICE', hint: '3rd Gen • 2016', opts: ['TT — TWICE', 'Cheer Up — TWICE', 'Gee — SNSD', 'Pink Venom — BLACKPINK'], url: '' }
+    ];
+
+    const WORD_BANK = [
+      { word: 'PANCASILA', hint: 'Dasar negara Indonesia' },
+      { word: 'INTEGRITAS', hint: 'Kejujuran & konsistensi sikap ASN' },
+      { word: 'SILOGISME', hint: 'Penarikan kesimpulan logis (TIU)' },
+      { word: 'KONSTITUSI', hint: 'Hukum dasar tertulis suatu negara' },
+      { word: 'EFISIENSI', hint: 'Ketepatan cara dalam bekerja' }
+    ];
+
+    const QUOTES = [
+      '“Satu soal yang dipahami hari ini lebih bernilai daripada seribu soal yang dilewati.”',
+      '“Konsistensi kecil setiap hari mengalahkan niat besar yang ditunda.”',
+      '“Di ruang CAT nanti, ketenangan dan latihan berwaktu adalah senjatamu.”',
+      '“Salah di latihan itu gratis; belajar dari pembahasannya adalah investasi.”'
+    ];
+
+    // =========================================================================
+    // 2. STATE & STORAGE
+    // =========================================================================
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function defaultStore() {
+      const t = todayISO();
+      return {
+        userName: 'Pejuang CPNS',
+        dailyTarget: 20,
+        xp: 0,
+        iceXpDate: t,
+        iceXpToday: 0,
+        dailyCounts: { [t]: 0 },
+        streakDates: [],
+        masteredIds: [],
+        attemptedIds: [],
+        history: [],
+        todos: [
+          { id: 1, text: 'Latihan 10 soal TIU deret & logika', done: false },
+          { id: 2, text: 'Review 5 soal TKP pelayanan publik', done: false }
+        ],
+        kpopCustom: []
+      };
+    }
+
+    let store = loadStore();
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        const base = defaultStore();
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        const merged = { ...base, ...parsed };
+        if (merged.iceXpDate !== todayISO()) {
+          merged.iceXpDate = todayISO();
+          merged.iceXpToday = 0;
+        }
+        return merged;
+      } catch {
+        return defaultStore();
+      }
+    }
+
+    function saveStore() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(store));
+      } catch (e) {
+        console.warn('Gagal menyimpan ke localStorage:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function awardIceXp(amount) {
+      if (store.iceXpDate !== todayISO()) {
+        store.iceXpDate = todayISO();
+        store.iceXpToday = 0;
+      }
+      const remaining = Math.max(0, 60 - store.iceXpToday);
+      const granted = Math.min(amount, remaining);
+      if (granted > 0) {
+        store.iceXpToday += granted;
+        store.xp += granted;
+        saveStore();
+        updateIceXpLabel();
+        showToast(`+${granted} XP Ice Breaking!`);
+      }
+    }
+
+    function updateIceXpLabel() {
+      const el = document.getElementById('iceXpToday');
+      if (el) el.textContent = store.iceXpDate === todayISO() ? store.iceXpToday : 0;
+    }
+
+    // =========================================================================
+    // 3. GATE LOGIN (090501)
+    // =========================================================================
+    let pinBuffer = '';
+    function renderPinDots() {
+      const boxes = document.querySelectorAll('#pinDots .pin-box');
+      boxes.forEach((b, i) => {
+        const filled = i < pinBuffer.length;
+        b.textContent = filled ? '•' : '';
+        b.className = 'pin-box h-11 rounded-xl border-2 flex items-center justify-center font-mono text-lg font-extrabold transition ' + (
+          filled ? 'border-tealbrand-600 bg-tealbrand-50 dark:bg-tealbrand-950/50 text-tealbrand-700' : 'border-slate-200 dark:border-slate-700'
+        );
+      });
+      const input = document.getElementById('pinDirectInput');
+      if (input && input.value !== pinBuffer) input.value = pinBuffer;
+    }
+    function pressPin(d) {
+      if (pinBuffer.length >= 6) return;
+      pinBuffer += d;
+      document.getElementById('pinError').classList.add('hidden');
+      renderPinDots();
+      if (pinBuffer.length === 6) submitPin();
+    }
+    function backspacePin() { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); }
+    function clearPin() { pinBuffer = ''; document.getElementById('pinError').classList.add('hidden'); renderPinDots(); }
+    function handleDirectPinInput(v) {
+      pinBuffer = v.replace(/\D/g, '').slice(0, 6);
+      document.getElementById('pinError').classList.add('hidden');
+      renderPinDots();
+      if (pinBuffer.length === 6) submitPin();
+    }
+    function handlePinKeydown(e) { if (e.key === 'Enter') { e.preventDefault(); submitPin(); } }
+    function togglePinHint() { document.getElementById('pinHintBox').classList.toggle('hidden'); }
+    function submitPin() {
+      if (pinBuffer === ACCESS_CODE) {
+        if (document.getElementById('rememberDeviceCheck').checked) localStorage.setItem(AUTH_KEY, '1');
+        else sessionStorage.setItem(AUTH_KEY, '1');
+        unlockApp();
+      } else {
+        const card = document.getElementById('lockCard');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+        document.getElementById('pinError').classList.remove('hidden');
+        pinBuffer = '';
+        renderPinDots();
+      }
+    }
+    function unlockApp() {
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('mobileNav').classList.remove('hidden');
+      navigate('dashboard');
+    }
+    function lockApp() {
+      stopKpopAudio();
+      localStorage.removeItem(AUTH_KEY);
+      sessionStorage.removeItem(AUTH_KEY);
+      pinBuffer = '';
+      renderPinDots();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('mobileNav').classList.add('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 4. TEMA, NAVIGASI & SPOTIFY
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem('siapcpns_theme');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
+    }
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      localStorage.setItem('siapcpns_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      renderCharts();
+    }
+    function toggleSpotifyWidget() {
+      document.getElementById('spotifyWidget').classList.toggle('hidden');
+    }
+    function applyCustomSpotify(e) {
+      e.preventDefault();
+      const raw = document.getElementById('spotifyUrlInput').value.trim();
+      const match = raw.match(/open\.spotify\.com\/(playlist|track|album|episode)\/([a-zA-Z0-9]+)/);
+      if (!match) {
+        showToast('Masukkan link playlist, lagu, atau album Spotify yang valid.');
+        return;
+      }
+      document.getElementById('spotifyEmbedFrame').src = `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator`;
+      showToast('Playlist Spotify diperbarui.');
+    }
+
+    const VIEW_META = {
+      dashboard: ['Dashboard Belajar', 'Pantau progres SKD, XP, target harian, dan jadwal'],
+      bank: ['Bank Soal & Pembahasan', 'TWK, TIU dengan langkah hitungan, dan TKP berbobot'],
+      setup: ['Latihan / Tryout SKD', 'Atur kategori, jumlah soal, dan timer'],
+      quiz: ['Sesi Tryout Berlangsung', 'Fokus kerjakan sebelum waktu habis'],
+      result: ['Hasil Tryout', 'Evaluasi skor dan ulasan jawaban'],
+      ice: ['Ice Breaking Games', 'Segarkan pikiran dengan 4 mini-game interaktif'],
+      schedule: ['Jadwal & Target', 'Atur nama panggilan dan target soal harian']
+    };
+
+    function navigate(view) {
+      document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${view}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-side-btn').forEach(btn => {
+        const active = btn.dataset.view === view;
+        btn.className = 'nav-side-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ' + (
+          active ? 'bg-tealbrand-50 dark:bg-tealbrand-950/70 text-tealbrand-700 dark:text-tealbrand-300' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+        );
+      });
+
+      const meta = VIEW_META[view] || VIEW_META.dashboard;
+      document.getElementById('pageTitle').textContent = meta[0];
+      document.getElementById('pageSubtitle').textContent = meta[1];
+
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'bank') renderBank();
+      if (view === 'setup') renderSetup();
+      if (view === 'ice') { updateIceXpLabel(); renderKpopRound(); }
+      if (view === 'schedule') {
+        document.getElementById('settingUserName').value = store.userName;
+        document.getElementById('settingDailyTarget').value = store.dailyTarget;
+      }
+    }
+
+    // =========================================================================
+    // 5. DASHBOARD, CHARTS, KALENDER, TODO & FOKUS
+    // =========================================================================
+    let activityChartInst = null;
+    let skdChartInst = null;
+    let calDate = new Date();
+    let pomoSeconds = 600;
+    let pomoInterval = null;
+
+    function shuffleQuote() {
+      const q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      document.getElementById('dailyQuoteText').textContent = q;
+    }
+
+    function startPomodoroFocus() {
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        document.getElementById('pomoBtn').textContent = '🍅 Fokus 10:00';
+        return;
+      }
+      document.getElementById('pomoResetBtn').classList.remove('hidden');
+      pomoInterval = setInterval(() => {
+        pomoSeconds--;
+        const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+        const s = String(pomoSeconds % 60).padStart(2, '0');
+        document.getElementById('pomoBtn').textContent = `⏸ ${m}:${s}`;
+        if (pomoSeconds <= 0) {
+          clearInterval(pomoInterval);
+          pomoInterval = null;
+          pomoSeconds = 600;
+          store.xp += 25;
+          saveStore();
+          showToast('Sesi Fokus 10 menit selesai! +25 XP');
+          renderDashboard();
+        }
+      }, 1000);
+    }
+
+    function resetPomodoroFocus() {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      pomoSeconds = 600;
+      document.getElementById('pomoBtn').textContent = '🍅 Fokus 10:00';
+      document.getElementById('pomoResetBtn').classList.add('hidden');
+    }
+
+    function startMicroDrill(count, mins) {
+      setupCat = 'ALL';
+      navigate('setup');
+      document.getElementById('setupCount').value = String(count);
+      document.getElementById('setupMinutes').value = String(mins);
+      startQuiz();
+    }
+
+    function calcStreak() {
+      const set = new Set(store.streakDates || []);
+      let streak = 0;
+      const d = new Date();
+      for (let i = 0; i < 365; i++) {
+        const key = d.toISOString().slice(0, 10);
+        if (set.has(key)) streak++;
+        else if (i > 0) break;
+        d.setDate(d.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function renderDashboard() {
+      const xp = store.xp || 0;
+      const level = Math.floor(xp / 100) + 1;
+      const titles = ['Pemula SKD', 'Pejuang Literasi', 'Analis Pola', 'Kandidat ASN', 'Master CAT'];
+      document.getElementById('dashLevelNum').textContent = level;
+      document.getElementById('dashLevelTitle').textContent = titles[Math.min(titles.length - 1, level - 1)];
+      document.getElementById('dashXpText').textContent = `${xp % 100} / 100 XP`;
+      document.getElementById('dashTotalXpBadge').textContent = `${xp} XP`;
+      document.getElementById('dashXpBar').style.width = `${xp % 100}%`;
+
+      const badges = [
+        { l: '🌱 Langkah 1', ok: store.attemptedIds.length >= 1 },
+        { l: '🔥 Streak', ok: calcStreak() >= 1 },
+        { l: '🎯 Tryout', ok: store.history.length >= 1 },
+        { l: '⭐ 200 XP', ok: xp >= 200 }
+      ];
+      document.getElementById('dashBadgesRow').innerHTML = badges.map(b =>
+        `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${b.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:border-slate-700 opacity-60'}">${b.l}</span>`
+      ).join('');
+
+      const mastered = store.masteredIds.length;
+      const pct = Math.round((mastered / QUESTIONS.length) * 100);
+      document.getElementById('kpiProgressPct').textContent = `${pct}%`;
+      document.getElementById('kpiMasteredCount').textContent = `${mastered}/${QUESTIONS.length} soal`;
+      document.getElementById('kpiProgressBar').style.width = `${pct}%`;
+
+      const todayCount = store.dailyCounts[todayISO()] || 0;
+      const target = store.dailyTarget || 20;
+      document.getElementById('kpiTodayCount').textContent = todayCount;
+      document.getElementById('kpiDailyTarget').textContent = target;
+      document.getElementById('kpiTargetBar').style.width = `${Math.min(100, Math.round((todayCount / target) * 100))}%`;
+      document.getElementById('kpiTargetStatus').textContent = todayCount >= target ? 'Tercapai!' : 'Berjalan';
+      document.getElementById('kpiStreak').textContent = calcStreak();
+
+      // Rekomendasi
+      const last = store.history[store.history.length - 1];
+      const recs = [
+        { cat: 'TWK', title: 'Wawasan Kebangsaan', note: 'Ulangi pasal UUD & nilai Pancasila.' },
+        { cat: 'TIU', title: 'Logika & Deret', note: 'Latih kecepatan hitung di bawah 60s.' },
+        { cat: 'TKP', title: 'Pelayanan Publik', note: 'Fokus opsi bernilai 5.' }
+      ];
+      if (last && last.cats) {
+        const minCat = Object.entries(last.cats).sort((a, b) => a[1] - b[1])[0]?.[0];
+        if (minCat) recs.unshift({ cat: minCat, title: `Prioritas ${minCat}`, note: 'Nilai terendah di tryout terakhirmu.' });
+      }
+      document.getElementById('recommendationList').innerHTML = recs.slice(0, 3).map(r =>
+        `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 space-y-1">
+          <div class="text-[10px] font-extrabold text-tealbrand-700 dark:text-tealbrand-400">${r.cat}</div>
+          <div class="text-xs font-bold">${r.title}</div>
+          <div class="text-[11px] text-slate-500">${r.note}</div>
+        </div>`
+      ).join('');
+
+      renderCalendar();
+      renderTodos();
+      renderCharts();
+    }
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(15,23,42,0.08)';
+      const labels = [];
+      const values = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const k = d.toISOString().slice(0, 10);
+        labels.push(k.slice(5));
+        values.push(store.dailyCounts[k] || 0);
+      }
+      if (activityChartInst) activityChartInst.destroy();
+      activityChartInst = new Chart(document.getElementById('activityChart'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Soal', data: values, backgroundColor: '#0d9488', borderRadius: 8 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } } }
+      });
+
+      const last = store.history[store.history.length - 1]?.cats || { TWK: 0, TIU: 0, TKP: 0 };
+      if (skdChartInst) skdChartInst.destroy();
+      skdChartInst = new Chart(document.getElementById('skdChart'), {
+        type: 'bar',
+        data: { labels: ['TWK', 'TIU', 'TKP'], datasets: [{ label: 'Poin', data: [last.TWK || 0, last.TIU || 0, last.TKP || 0], backgroundColor: ['#0f766e', '#14b8a6', '#10b981'], borderRadius: 8 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } } }
+      });
+    }
+
+    function changeCalMonth(delta) {
+      calDate.setMonth(calDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const y = calDate.getFullYear();
+      const m = calDate.getMonth();
+      document.getElementById('calMonthLabel').textContent = calDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+      const firstDay = (new Date(y, m, 1).getDay() + 6) % 7;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayKey = todayISO();
+      const streakSet = new Set(store.streakDates || []);
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += '<div></div>';
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const isToday = key === todayKey;
+        const hasAct = streakSet.has(key);
+        html += `<div class="py-1.5 rounded-lg font-semibold ${isToday ? 'bg-tealbrand-700 text-white' : hasAct ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200' : 'text-slate-600 dark:text-slate-400'}">${day}</div>`;
+      }
+      document.getElementById('calendarGrid').innerHTML = html;
+    }
+
+    function addTodo(e) {
+      e.preventDefault();
+      const input = document.getElementById('todoInput');
+      const text = input.value.trim();
+      if (!text) return;
+      store.todos.unshift({ id: Date.now(), text, done: false });
+      input.value = '';
+      saveStore();
+      renderTodos();
+    }
+    function toggleTodo(id) {
+      const t = store.todos.find(x => x.id === id);
+      if (t) t.done = !t.done;
+      saveStore();
+      renderTodos();
+    }
+    function deleteTodo(id) {
+      store.todos = store.todos.filter(x => x.id !== id);
+      saveStore();
+      renderTodos();
+    }
+    function renderTodos() {
+      document.getElementById('todoList').innerHTML = store.todos.map(t =>
+        `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs">
+          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${t.id})" class="rounded text-tealbrand-600" />
+            <span class="truncate ${t.done ? 'line-through text-slate-400' : ''}">${t.text}</span>
+          </label>
+          <button onclick="deleteTodo(${t.id})" class="text-slate-400 hover:text-rose-500 font-bold px-1">✕</button>
+        </div>`
+      ).join('') || '<p class="text-xs text-slate-400">Belum ada target.</p>';
+    }
+
+    // =========================================================================
+    // 6. BANK SOAL & TRYOUT
+    // =========================================================================
+    let bankCat = 'ALL';
+    function setBankFilter(cat) { bankCat = cat; renderBank(); }
+    function renderBank() {
+      document.querySelectorAll('.bank-filter-btn').forEach(b => {
+        const active = b.dataset.bankCat === bankCat;
+        b.className = 'bank-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition ' + (active ? 'bg-tealbrand-700 text-white' : 'bg-slate-100 dark:bg-slate-800');
+      });
+      const q = (document.getElementById('bankSearch').value || '').toLowerCase();
+      const list = QUESTIONS.filter(item => (bankCat === 'ALL' || item.cat === bankCat) && (item.q.toLowerCase().includes(q) || item.exp.toLowerCase().includes(q)));
+      document.getElementById('bankList').innerHTML = list.map(item =>
+        `<article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-soft space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-tealbrand-50 dark:bg-tealbrand-950 text-tealbrand-700 dark:text-tealbrand-300 text-xs font-extrabold">${item.cat}</span>
+            <span class="text-xs font-bold text-emerald-600">Jawaban: ${String.fromCharCode(65 + item.ans)}</span>
+          </div>
+          <p class="text-sm font-bold">${item.q}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            ${item.opts.map((o, idx) => `<div class="p-2.5 rounded-xl border ${idx === item.ans ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/40 font-semibold' : 'border-slate-200 dark:border-slate-800'}">${String.fromCharCode(65 + idx)}. ${o}</div>`).join('')}
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl"><strong>Pembahasan:</strong> ${item.exp}</p>
+        </article>`
+      ).join('');
+    }
+
+    let setupCat = 'ALL';
+    function setSetupCat(cat) { setupCat = cat; renderSetup(); }
+    function renderSetup() {
+      document.querySelectorAll('.setup-cat-btn').forEach(b => {
+        const active = b.dataset.setupCat === setupCat;
+        b.className = 'setup-cat-btn py-2.5 px-3 rounded-xl text-xs font-bold border transition ' + (active ? 'bg-tealbrand-700 text-white border-tealbrand-700' : 'border-slate-200 dark:border-slate-700');
+      });
+      document.getElementById('historyList').innerHTML = (store.history || []).slice(-5).reverse().map(h =>
+        `<div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+          <span class="font-semibold">${h.date} • ${h.cat}</span>
+          <span class="font-extrabold text-tealbrand-700 dark:text-tealbrand-300">${h.score} Poin</span>
+        </div>`
+      ).join('') || '<p class="text-slate-400">Belum ada riwayat tryout.</p>';
+    }
+
+    let quiz = { items: [], idx: 0, answers: {}, doubts: {}, seconds: 900, paused: false, timer: null };
+    function startQuiz() {
+      const pool = setupCat === 'ALL' ? [...QUESTIONS] : QUESTIONS.filter(q => q.cat === setupCat);
+      const shuffled = pool.sort(() => Math.random() - 0.5);
+      const count = Math.min(shuffled.length, parseInt(document.getElementById('setupCount').value, 10) || 10);
+      const mins = Math.max(1, parseInt(document.getElementById('setupMinutes').value, 10) || 15);
+      quiz = { items: shuffled.slice(0, count), idx: 0, answers: {}, doubts: {}, seconds: mins * 60, paused: false, timer: null };
+      navigate('quiz');
+      renderQuizQuestion();
+      startQuizTimer();
+    }
+    function startQuizTimer() {
+      clearInterval(quiz.timer);
+      quiz.timer = setInterval(() => {
+        if (quiz.paused) return;
+        quiz.seconds--;
+        const m = String(Math.floor(Math.max(0, quiz.seconds) / 60)).padStart(2, '0');
+        const s = String(Math.max(0, quiz.seconds) % 60).padStart(2, '0');
+        document.getElementById('quizTimer').textContent = `${m}:${s}`;
+        if (quiz.seconds <= 0) finishQuiz();
+      }, 1000);
+    }
+    function toggleQuizPause() {
+      quiz.paused = !quiz.paused;
+      document.getElementById('quizPauseBtn').textContent = quiz.paused ? 'Lanjut' : 'Pause';
+    }
+    function toggleDoubt() {
+      const id = quiz.items[quiz.idx].id;
+      quiz.doubts[id] = !quiz.doubts[id];
+      renderQuizQuestion();
+    }
+    function prevQuizQuestion() { if (quiz.idx > 0) { quiz.idx--; renderQuizQuestion(); } }
+    function nextQuizQuestion() { if (quiz.idx < quiz.items.length - 1) { quiz.idx++; renderQuizQuestion(); } }
+    function selectQuizAnswer(optIdx) {
+      quiz.answers[quiz.items[quiz.idx].id] = optIdx;
+      renderQuizQuestion();
+    }
+    function renderQuizQuestion() {
+      const item = quiz.items[quiz.idx];
+      document.getElementById('quizCategoryBadge').textContent = item.cat;
+      document.getElementById('quizProgressLabel').textContent = `Soal ${quiz.idx + 1} dari ${quiz.items.length}`;
+      document.getElementById('quizQuestionText').textContent = item.q;
+      const chosen = quiz.answers[item.id];
+      document.getElementById('quizOptions').innerHTML = item.opts.map((o, i) =>
+        `<button onclick="selectQuizAnswer(${i})" class="w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm font-semibold transition ${chosen === i ? 'border-tealbrand-600 bg-tealbrand-50 dark:bg-tealbrand-950/60 text-tealbrand-800 dark:text-tealbrand-200' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'}">${String.fromCharCode(65 + i)}. ${o}</button>`
+      ).join('');
+      document.getElementById('quizNavGrid').innerHTML = quiz.items.map((q, i) => {
+        const isCurr = i === quiz.idx;
+        const isDoubt = !!quiz.doubts[q.id];
+        const isAns = quiz.answers[q.id] !== undefined;
+        return `<button onclick="quiz.idx=${i};renderQuizQuestion()" class="h-9 rounded-lg text-xs font-extrabold ${isCurr ? 'bg-tealbrand-700 text-white' : isDoubt ? 'bg-amber-400 text-slate-950' : isAns ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 dark:bg-slate-800'}">${i + 1}</button>`;
+      }).join('');
+    }
+    function finishQuiz() {
+      clearInterval(quiz.timer);
+      let score = 0;
+      const cats = { TWK: 0, TIU: 0, TKP: 0 };
+      const attemptedSet = new Set(store.attemptedIds);
+      const masteredSet = new Set(store.masteredIds);
+
+      quiz.items.forEach(item => {
+        attemptedSet.add(item.id);
+        const a = quiz.answers[item.id];
+        let pts = 0;
+        if (item.cat === 'TKP') {
+          pts = a === item.ans ? 5 : a !== undefined ? 3 : 0;
+        } else {
+          pts = a === item.ans ? 5 : 0;
+        }
+        if (pts >= 5) masteredSet.add(item.id);
+        score += pts;
+        cats[item.cat] = (cats[item.cat] || 0) + pts;
+      });
+
+      const t = todayISO();
+      store.dailyCounts[t] = (store.dailyCounts[t] || 0) + quiz.items.length;
+      if (!store.streakDates.includes(t)) store.streakDates.push(t);
+      store.attemptedIds = Array.from(attemptedSet);
+      store.masteredIds = Array.from(masteredSet);
+      const xpEarned = 15 + quiz.items.length * 4;
+      store.xp += xpEarned;
+      store.history.push({ date: t, cat: setupCat, score, cats });
+      saveStore();
+
+      navigate('result');
+      document.getElementById('resultScoreTitle').textContent = `${score} Poin`;
+      document.getElementById('resultXpEarned').textContent = `+${xpEarned} XP ditambahkan`;
+      document.getElementById('resultBreakdown').innerHTML = Object.entries(cats).map(([k, v]) =>
+        `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800"><div class="text-[11px] text-slate-400 font-bold">${k}</div><div class="text-lg font-extrabold">${v}</div></div>`
+      ).join('');
+      document.getElementById('resultReview').innerHTML = quiz.items.map((item, i) => {
+        const a = quiz.answers[item.id];
+        const ok = a === item.ans;
+        return `<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-1.5 text-xs">
+          <div class="font-bold">${i + 1}. [${item.cat}] ${item.q}</div>
+          <div class="${ok ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}">Jawabanmu: ${a !== undefined ? item.opts[a] : 'Tidak dijawab'} • Kunci: ${item.opts[item.ans]}</div>
+          <p class="text-slate-500">${item.exp}</p>
+        </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. ICE BREAKING GAMES
+    // =========================================================================
+    function switchIceGame(name) {
+      stopKpopAudio();
+      document.querySelectorAll('.ice-tab').forEach(b => {
+        b.className = 'ice-tab px-3.5 py-2 rounded-xl text-xs font-bold transition ' + (b.dataset.ice === name ? 'bg-tealbrand-700 text-white' : 'bg-slate-100 dark:bg-slate-800');
+      });
+      document.querySelectorAll('.ice-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`ice-${name}`).classList.remove('hidden');
+      if (name === 'word') nextWordPuzzle();
+      if (name === 'kpop') renderKpopRound();
+    }
+
+    // 7a. Reflex Sprint
+    let reflexTimer = null, reflexScore = 0;
+    function startReflexGame() {
+      clearInterval(reflexTimer);
+      reflexScore = 0;
+      let time = 20;
+      document.getElementById('reflexScore').textContent = '0';
+      document.getElementById('reflexTime').textContent = '20';
+      spawnTarget();
+      reflexTimer = setInterval(() => {
+        time--;
+        document.getElementById('reflexTime').textContent = time;
+        if (time <= 0) {
+          clearInterval(reflexTimer);
+          document.getElementById('reflexArena').innerHTML = `Selesai! Skor: <strong class="ml-1">${reflexScore}</strong>`;
+          if (reflexScore >= 5) awardIceXp(10);
+        }
+      }, 1000);
+    }
+    function spawnTarget() {
+      const arena = document.getElementById('reflexArena');
+      arena.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.textContent = '🎯';
+      btn.className = 'absolute w-12 h-12 rounded-full bg-tealbrand-600 text-white text-xl shadow-lg active:scale-90 transition';
+      const maxX = Math.max(20, arena.clientWidth - 60);
+      const maxY = Math.max(20, arena.clientHeight - 60);
+      btn.style.left = `${Math.floor(Math.random() * maxX)}px`;
+      btn.style.top = `${Math.floor(Math.random() * maxY)}px`;
+      btn.onclick = () => {
+        reflexScore++;
+        document.getElementById('reflexScore').textContent = reflexScore;
+        spawnTarget();
+      };
+      arena.appendChild(btn);
+    }
+
+    // 7b. Math Blitz
+    let mathTimer = null, mathAns = 0, mathScore = 0, mathStreak = 0;
+    function startMathGame() {
+      clearInterval(mathTimer);
+      mathScore = 0; mathStreak = 0;
+      let time = 30;
+      document.getElementById('mathScore').textContent = '0';
+      document.getElementById('mathStreak').textContent = '0';
+      nextMathQ();
+      document.getElementById('mathInput').focus();
+      mathTimer = setInterval(() => {
+        time--;
+        document.getElementById('mathTime').textContent = time;
+        if (time <= 0) {
+          clearInterval(mathTimer);
+          document.getElementById('mathQuestion').textContent = `Selesai! Skor ${mathScore}`;
+          if (mathScore >= 3) awardIceXp(12);
+        }
+      }, 1000);
+    }
+    function nextMathQ() {
+      const a = Math.floor(Math.random() * 20) + 5;
+      const b = Math.floor(Math.random() * 12) + 2;
+      const mul = Math.random() > 0.5;
+      mathAns = mul ? a * b : a + b;
+      document.getElementById('mathQuestion').textContent = mul ? `${a} × ${b} = ?` : `${a} + ${b} = ?`;
+    }
+    function submitMathAnswer(e) {
+      e.preventDefault();
+      const val = parseInt(document.getElementById('mathInput').value, 10);
+      if (val === mathAns) {
+        mathScore++; mathStreak++;
+        document.getElementById('mathInput').value = '';
+        document.getElementById('mathScore').textContent = mathScore;
+        document.getElementById('mathStreak').textContent = mathStreak;
+        nextMathQ();
+      } else {
+        mathStreak = 0;
+        document.getElementById('mathStreak').textContent = '0';
+        showToast('Kurang tepat, coba lagi!');
+      }
+    }
+
+    // 7c. Word Unscrambled
+    let currentWord = WORD_BANK[0], wordScore = 0;
+    function nextWordPuzzle() {
+      currentWord = WORD_BANK[Math.floor(Math.random() * WORD_BANK.length)];
+      const letters = currentWord.word.split('').sort(() => Math.random() - 0.5).join('');
+      document.getElementById('wordHint').textContent = `Petunjuk: ${currentWord.hint}`;
+      document.getElementById('wordScrambled').textContent = letters;
+      document.getElementById('wordInput').value = '';
+    }
+    function submitWordAnswer(e) {
+      e.preventDefault();
+      const val = document.getElementById('wordInput').value.trim().toUpperCase();
+      if (val === currentWord.word) {
+        wordScore++;
+        document.getElementById('wordScore').textContent = wordScore;
+        awardIceXp(8);
+        nextWordPuzzle();
+      } else {
+        showToast('Belum tepat, cek lagi hurufnya.');
+      }
+    }
+
+    // 7d. Tebak Lagu K-Pop (5s / 10s)
+    let kpopDur = 5, kpopMode = 'audio', kpopRound = 1, kpopScore = 0, kpopStreak = 0, kpopCurrent = null, kpopStopTimer = null, kpopBarTimer = null, kpopUploadedUrl = '';
+    function getAllKpop() { return [...DEFAULT_KPOP, ...(store.kpopCustom || [])]; }
+
+    function setKpopDuration(sec) {
+      kpopDur = sec;
+      document.getElementById('kpopDurLabel').textContent = sec;
+      document.getElementById('kpopDur5').className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold ' + (sec === 5 ? 'bg-tealbrand-700 text-white' : 'bg-slate-100 dark:bg-slate-800');
+      document.getElementById('kpopDur10').className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold ' + (sec === 10 ? 'bg-tealbrand-700 text-white' : 'bg-slate-100 dark:bg-slate-800');
+      document.getElementById('kpopManualCountdown').textContent = `${String(sec).padStart(2, '0')}.0s`;
+    }
+
+    function setKpopMode(mode) {
+      kpopMode = mode;
+      stopKpopAudio();
+      document.getElementById('kpopAudioPanel').classList.toggle('hidden', mode !== 'audio');
+      document.getElementById('kpopSpotifyPanel').classList.toggle('hidden', mode !== 'spotify');
+      document.getElementById('kpopModeAudio').className = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold ' + (mode === 'audio' ? 'bg-tealbrand-700 text-white' : 'bg-slate-100 dark:bg-slate-800');
+      document.getElementById('kpopModeSpotify').className = 'flex-1 py-2 px-3 rounded-xl text-xs font-bold ' + (mode === 'spotify' ? 'bg-tealbrand-700 text-white' : 'bg-slate-100 dark:bg-slate-800');
+    }
+
+    function handleKpopFile(e) {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      if (kpopUploadedUrl) URL.revokeObjectURL(kpopUploadedUrl);
+      kpopUploadedUrl = URL.createObjectURL(f);
+      showToast(`Audio dimuat: ${f.name}`);
+    }
+
+    function playKpopIntro() {
+      stopKpopAudio();
+      const src = kpopUploadedUrl || kpopCurrent?.url;
+      if (!src) {
+        showToast('Upload file .mp3/.ogg atau pakai tab Spotify Timer.');
+        return;
+      }
+      const el = document.getElementById('kpopAudioEl');
+      el.src = src;
+      el.currentTime = 0;
+      el.play().catch(() => showToast('Tidak bisa memutar audio.'));
+
+      const start = Date.now();
+      const totalMs = kpopDur * 1000;
+      kpopBarTimer = setInterval(() => {
+        const pct = Math.min(100, ((Date.now() - start) / totalMs) * 100);
+        document.getElementById('kpopTimerBar').style.width = `${pct}%`;
+      }, 100);
+
+      kpopStopTimer = setTimeout(() => {
+        stopKpopAudio();
+        showToast(`Intro ${kpopDur} detik selesai! Waktunya menebak.`);
+      }, totalMs);
+    }
+
+    function startKpopManualTimer() {
+      clearInterval(kpopStopTimer);
+      let rem = kpopDur;
+      const el = document.getElementById('kpopManualCountdown');
+      el.textContent = `${String(rem).padStart(2, '0')}.0s`;
+      kpopStopTimer = setInterval(() => {
+        rem -= 0.1;
+        if (rem <= 0) {
+          clearInterval(kpopStopTimer);
+          el.textContent = '00.0s';
+          showToast(`Waktu intro ${kpopDur}s habis!`);
+        } else {
+          el.textContent = `${rem.toFixed(1)}s`;
+        }
+      }, 100);
+    }
+
+    function stopKpopAudio() {
+      clearTimeout(kpopStopTimer);
+      clearInterval(kpopStopTimer);
+      clearInterval(kpopBarTimer);
+      const el = document.getElementById('kpopAudioEl');
+      if (el) { el.pause(); el.currentTime = 0; }
+      const bar = document.getElementById('kpopTimerBar');
+      if (bar) bar.style.width = '0%';
+    }
+
+    function renderKpopRound() {
+      const pool = getAllKpop();
+      kpopCurrent = pool[(kpopRound - 1) % pool.length];
+      document.getElementById('kpopRoundLabel').textContent = `Ronde ${kpopRound}`;
+      document.getElementById('kpopHintBadge').textContent = `Petunjuk: ${kpopCurrent.hint}`;
+      document.getElementById('kpopFeedback').textContent = '';
+      const opts = [...kpopCurrent.opts].sort(() => Math.random() - 0.5);
+      document.getElementById('kpopOptions').innerHTML = opts.map(o =>
+        `<button onclick="checkKpopAnswer('${o.replace(/'/g, "\\'")}')" class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-tealbrand-50 dark:hover:bg-tealbrand-950/50 text-xs font-bold text-left transition">${o}</button>`
+      ).join('');
+    }
+
+    function checkKpopAnswer(choice) {
+      stopKpopAudio();
+      const fb = document.getElementById('kpopFeedback');
+      if (choice === kpopCurrent.title) {
+        kpopScore += kpopDur === 5 ? 15 : 10;
+        kpopStreak++;
+        fb.className = 'text-xs font-bold text-emerald-600 min-h-[1.25rem]';
+        fb.textContent = `Benar! ${kpopCurrent.title}`;
+        document.getElementById('kpopScore').textContent = kpopScore;
+        document.getElementById('kpopStreak').textContent = kpopStreak;
+        awardIceXp(10);
+      } else {
+        kpopStreak = 0;
+        fb.className = 'text-xs font-bold text-rose-600 min-h-[1.25rem]';
+        fb.textContent = `Kurang tepat. Jawaban: ${kpopCurrent.title}`;
+        document.getElementById('kpopStreak').textContent = '0';
+      }
+    }
+
+    function nextKpopRound() {
+      stopKpopAudio();
+      kpopRound++;
+      renderKpopRound();
+    }
+
+    function addCustomKpopQuestion(e) {
+      e.preventDefault();
+      const title = document.getElementById('customKpopTitle').value.trim();
+      const hint = document.getElementById('customKpopHint').value.trim();
+      const url = document.getElementById('customKpopUrl').value.trim();
+      const pool = getAllKpop().map(x => x.title).filter(t => t !== title);
+      const distractors = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+      while (distractors.length < 3) distractors.push(`Lagu K-Pop #${distractors.length + 1}`);
+      store.kpopCustom.push({ title, hint, url, opts: [title, ...distractors] });
+      saveStore();
+      e.target.reset();
+      showToast('Soal K-Pop tersimpan!');
+    }
+
+    // =========================================================================
+    // 8. PENGATURAN & INIT
+    // =========================================================================
+    function saveSettings() {
+      const name = document.getElementById('settingUserName').value.trim() || 'Pejuang CPNS';
+      const target = Math.max(5, parseInt(document.getElementById('settingDailyTarget').value, 10) || 20);
+      store.userName = name;
+      store.dailyTarget = target;
+      saveStore();
+      showToast('Pengaturan disimpan.');
+      navigate('dashboard');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      renderPinDots();
+      switchIceGame('reflex');
+      const unlocked = localStorage.getItem(AUTH_KEY) === '1' || sessionStorage.getItem(AUTH_KEY) === '1';
+      if (unlocked) unlockApp();
+      else document.getElementById('lockScreen').classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
